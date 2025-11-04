@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Follow the White Rabbit</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0a0b0e;
+      --fg: #e7e7e7;
+      --accent: #ff2e88;
+      --dim: #9aa0a6;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 600px at 70% 30%, #12131a, var(--bg));
+      color: var(--fg);
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    .wrap {
+      display: grid;
+      place-items: center;
+      min-height: 100%;
+      padding: 2rem;
+    }
+    .console {
+      width: min(820px, 92vw);
+      border: 1px solid #20232a;
+      background: #0c0d12cc;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 30px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+      padding: 1.2rem 1.4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--dim);
+      font-size: 0.9rem;
+      margin-bottom: 0.8rem;
+      letter-spacing: 0.02em;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #2cf34a; box-shadow: 0 0 12px #2cf34a88;
+      animation: pulse 2.2s infinite;
+    }
+    @keyframes pulse { 0%,100% {opacity: 0.8} 50% {opacity: 0.3} }
+
+    .output {
+      line-height: 1.6;
+      font-size: 1.06rem;
+      min-height: 220px;
+      white-space: pre-wrap;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 10px;
+      background: transparent;
+      border-left: 2px solid var(--accent);
+      margin-left: 4px;
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink { 50% {opacity: 0} }
+
+    .hint {
+      margin-top: 1rem;
+      color: var(--dim);
+      font-size: 0.95rem;
+    }
+
+    .glitch {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255,46,136,0.07) 0px,
+        rgba(255,46,136,0.07) 2px,
+        transparent 2px,
+        transparent 4px
+      );
+      animation: scan 6s linear infinite;
+      opacity: 0.15;
+    }
+    @keyframes scan { 
+      0% { transform: translateY(-20%) }
+      50% { transform: translateY(20%) }
+      100% { transform: translateY(-20%) }
+    }
+
+    .footer {
+      margin-top: 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--dim);
+      font-size: 0.9rem;
+    }
+
+    .btn {
+      color: var(--accent);
+      border: 1px solid #262a33;
+      padding: 0.55rem 0.9rem;
+      border-radius: 8px;
+      background: #151823;
+      cursor: pointer;
+      transition: transform 140ms ease, background 140ms ease;
+    }
+    .btn:hover { transform: translateY(-1px); background: #1b1f2d; }
+    .btn:active { transform: translateY(0); }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="console">
+      <div class="title">
+        <span class="dot"></span>
+        <span>Channel: /rabbithole</span>
+        <span>•</span>
+        <span>status: listening</span>
+      </div>
+
+      <div id="output" class="output"></div>
+      <span class="cursor" id="cursor"></span>
+
+      <div class="hint" id="hint" aria-live="polite"></div>
+      <div class="glitch"></div>
+
+      <div class="footer">
+        <span id="status">signal strength: 3/9</span>
+        <button class="btn" id="revealBtn">Follow</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Main mysterious lines
+    const lines = [
+      "The White Rabbit does not run.\nIt waits where maps turn into memory.",
+      "You have seen it already.\nNot on the wall—on the way between walls.",
+      "Coordinates are just confessions.\nTrust the angle of your shadow at dusk.",
+      "If you hear a hum, it’s not the city.\nIt’s the part of you that still believes.",
+      "The rabbit is a door pretending to be a sticker."
+    ];
+
+    // Custom hint
+    const followHints = [
+      "Water under the bridge"
+    ];
+
+    const outputEl = document.getElementById("output");
+    const cursorEl = document.getElementById("cursor");
+    const hintEl = document.getElementById("hint");
+    const statusEl = document.getElementById("status");
+    const revealBtn = document.getElementById("revealBtn");
+
+    let lineIndex = 0;
+    let charIndex = 0;
+    let typing = false;
+
+    function typeLine(text, callback) {
+      typing = true;
+      const speed = 26 + Math.random() * 24;
+      function step() {
+        if (charIndex < text.length) {
+          outputEl.textContent += text.charAt(charIndex);
+          charIndex++;
+          setTimeout(step, speed);
+        } else {
+          typing = false;
+          callback && callback();
+        }
+      }
+      step();
+    }
+
+    function nextLine() {
+      if (lineIndex >= lines.length) {
+        cursorEl.classList.add("hidden");
+        hintEl.textContent = followHints[Math.floor(Math.random() * followHints.length)];
+        statusEl.textContent = "signal strength: 9/9";
+        revealBtn.textContent = "Again";
+        return;
+      }
+      charIndex = 0;
+      const text = (lineIndex === 0 ? "" : "\n\n") + lines[lineIndex];
+      typeLine(text, () => {
+        lineIndex++;
+        setTimeout(nextLine, 600);
+      });
+    }
+
+    function init() {
+      outputEl.textContent = "";
+      lineIndex = 0;
+      charIndex = 0;
+      cursorEl.classList.remove("hidden");
+      hintEl.textContent = "";
+      statusEl.textContent = "signal strength: 3/9";
+      revealBtn.textContent = "Follow";
+      nextLine();
+    }
+
+    revealBtn.addEventListener("click", () => {
+      if (typing) return;
+      init();
+    });
+
+    // Ambient glitch effect
+    let t = 0;
+    setInterval(() => {
+      t += 1;
+      const strength = 0.12 + Math.sin(t / 23) * 0.06;
+      document.querySelector(".glitch").style.opacity = strength.toFixed(3);
+    }, 140);
+
+    // Auto-start
+    init();
+  </script>
+</body>
+</html>
